@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vm2-web
+  namespace: tackociss2025-dev
+  labels:
+    role: web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      role: web
+  template:
+    metadata:
+      labels:
+        role: web
+    spec:
+      containers:
+        - name: nodejs-app
+          image: node:18
+          ports:
+            - containerPort: 3000
+          env:
+            - name: DB_HOST
+              value: "172.30.21.240"
+            - name: DB_USER
+              value: "webuser"
+            - name: DB_PASSWORD
+              value: "webpass123"
+            - name: DB_NAME
+              value: "appdb"
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              mkdir -p /app && cd /app
+              npm init -y
+              npm install express mysql2
+              cat > index.js << 'EOF'
+              const express = require('express');
+              const mysql = require('mysql2');
+              const app = express();
+              const db = mysql.createConnection({
+                host: process.env.DB_HOST,
+                user: process.env.DB_USER,
+                password: process.env.DB_PASSWORD,
+                database: process.env.DB_NAME
+              });
+              db.connect(err => {
+                if (err) console.error('Erreur BD:', err);
+                else console.log('Connecte a MySQL!');
+              });
+              app.get('/', (req, res) => {
+                res.json({ message: 'VM2 - Node.js OK!', status: 'running' });
+              });
+              app.get('/data', (req, res) => {
+                db.query('SELECT * FROM users', (err, results) => {
+                  if (err) return res.status(500).json({ error: err.message });
+                  res.json(results);
+                });
+              });
+              app.listen(3000, () => console.log('App sur port 3000'));
+              EOF
+              node index.js
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vm2-web-service
+  namespace: tackociss2025-dev
+spec:
+  selector:
+    role: web
+  ports:
+    - port: 80
+      targetPort: 3000
+  type: ClusterIP

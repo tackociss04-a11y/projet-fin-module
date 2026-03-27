@@ -1,0 +1,79 @@
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: vm1-firewall
+  namespace: tackociss2025-dev
+  labels:
+    role: firewall
+spec:
+  runStrategy: Always
+  template:
+    metadata:
+      labels:
+        kubevirt.io/vm: vm1-firewall
+        role: firewall
+    spec:
+      domain:
+        cpu:
+          cores: 1
+        memory:
+          guest: 1Gi
+        devices:
+          disks:
+            - name: rootdisk
+              disk:
+                bus: virtio
+            - name: cloudinitdisk
+              disk:
+                bus: virtio
+          interfaces:
+            - name: default
+              masquerade: {}
+      networks:
+        - name: default
+          pod: {}
+      volumes:
+        - name: rootdisk
+          containerDisk:
+            image: quay.io/containerdisks/ubuntu:22.04
+        - name: cloudinitdisk
+          cloudInitNoCloud:
+            userData: |
+              #cloud-config
+              user: ubuntu
+              password: ubuntu123
+              chpasswd: { expire: False }
+              ssh_pwauth: True
+              hostname: vm1-firewall
+              write_files:
+                - path: /etc/network/interfaces.d/lan-dmz.cfg
+                  content: |
+                    auto eth1
+                    iface eth1 inet static
+                      address 192.168.10.1
+                      netmask 255.255.255.0
+                    auto eth2
+                    iface eth2 inet static
+                      address 192.168.100.1
+                      netmask 255.255.255.0
+                - path: /etc/iptables/rules.sh
+                  permissions: '0755'
+                  content: |
+                    #!/bin/bash
+                    # Activer routage
+                    echo 1 > /proc/sys/net/ipv4/ip_forward
+                    # NAT vers internet
+                    iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE
+                    # DMZ -> LAN uniquement MySQL
+                    iptables -A FORWARD -i eth1 -o eth2 -p tcp --dport 3306 -j ACCEPT
+                    # Bloquer LAN -> DMZ
+                    iptables -A FORWARD -i eth2 -o eth1 -j DROP
+                    # Autoriser trafic web entrant vers VM2
+                    iptables -t nat -A PREROUTING -p tcp --dport 80 -j DNAT --to 192.168.100.10:80
+                    iptables -A FORWARD -p tcp --dport 80 -j ACCEPT
+              runcmd:
+                - echo "net.ipv4.ip_forward=1" >> /etc/sysctl.conf
+                - sysctl -p
+                - ifup eth1 || true
+                - ifup eth2 || true
+                - bash /etc/iptables/rules.sh

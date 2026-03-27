@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vm3-db
+  namespace: tackociss2025-dev
+  labels:
+    role: database
+    segment: lan
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      role: database
+  template:
+    metadata:
+      labels:
+        role: database
+        segment: lan
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.0
+          ports:
+            - containerPort: 3306
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              value: "rootpass123"
+            - name: MYSQL_DATABASE
+              value: "appdb"
+            - name: MYSQL_USER
+              value: "webuser"
+            - name: MYSQL_PASSWORD
+              value: "webpass123"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vm3-db-service
+  namespace: tackociss2025-dev
+spec:
+  selector:
+    role: database
+  ports:
+    - port: 3306
+      targetPort: 3306
+  type: ClusterIP

@@ -1,0 +1,74 @@
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: vm2-web
+  namespace: tackociss2025-dev
+  labels:
+    role: web
+spec:
+  runStrategy: Manual
+  template:
+    metadata:
+      labels:
+        kubevirt.io/vm: vm2-web
+        role: web
+    spec:
+      domain:
+        cpu:
+          cores: 1
+        memory:
+          guest: 2Gi
+        devices:
+          disks:
+            - name: rootdisk
+              disk:
+                bus: virtio
+            - name: cloudinitdisk
+              disk:
+                bus: virtio
+          interfaces:
+            - name: default
+              masquerade: {}
+              ports:
+                - name: http
+                  port: 80
+                  protocol: TCP
+                - name: nodejs
+                  port: 3000
+                  protocol: TCP
+      networks:
+        - name: default
+          pod: {}
+      volumes:
+        - name: rootdisk
+          containerDisk:
+            image: quay.io/containerdisks/ubuntu:22.04
+        - name: cloudinitdisk
+          cloudInitNoCloud:
+            userData: |
+              #cloud-config
+              user: ubuntu
+              password: ubuntu123
+              chpasswd: { expire: False }
+              ssh_pwauth: True
+              hostname: vm2-web
+              runcmd:
+                - apt-get purge -y snapd || true
+                - rm -rf /snap /var/snap /var/lib/snapd
+                - apt-get clean
+                - rm -rf /var/log/*.gz /var/log/*.1
+                - apt-get update
+                - apt-get install -y git nginx
+                - curl -LO https://nodejs.org/dist/v20.11.0/node-v20.11.0-linux-x64.tar.xz
+                - tar -xJf node-v20.11.0-linux-x64.tar.xz -C /usr/local/ --strip-components=1
+                - rm -f node-v20.11.0-linux-x64.tar.xz
+                - git clone https://github.com/tackociss04-a11y/projet-fin-module.git /home/ubuntu/medialert
+                - cd /home/ubuntu/medialert && npm install
+                - "printf '[Unit]\nDescription=MediAlert\nAfter=network.target\n\n[Service]\nEnvironment=DB_HOST=vm3-db-service\nWorkingDirectory=/home/ubuntu/medialert\nExecStart=/usr/local/bin/node index.js\nRestart=always\nUser=ubuntu\n\n[Install]\nWantedBy=multi-user.target\n' > /etc/systemd/system/medialert.service"
+                - systemctl daemon-reload
+                - systemctl enable medialert
+                - systemctl start medialert
+                - "printf 'server {\n    listen 80;\n    server_name _;\n    location / {\n        proxy_pass http://localhost:3000;\n        proxy_http_version 1.1;\n        proxy_set_header Upgrade $http_upgrade;\n        proxy_set_header Connection upgrade;\n        proxy_set_header Host $host;\n    }\n}\n' > /etc/nginx/sites-available/default"
+                - systemctl enable nginx
+                - systemctl restart nginx
+
