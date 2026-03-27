@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediAlert — Connexion</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.07);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 24px;
+      padding: 40px 36px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.5);
+    }
+
+    .logo {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    .logo .icon {
+      font-size: 54px;
+      display: block;
+      margin-bottom: 10px;
+      filter: drop-shadow(0 0 24px rgba(230,57,70,0.7));
+    }
+    .logo h1 {
+      color: #fff;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+    .logo p {
+      color: rgba(255,255,255,0.45);
+      font-size: 13px;
+      margin-top: 5px;
+    }
+
+    .tabs {
+      display: flex;
+      background: rgba(255,255,255,0.05);
+      border-radius: 14px;
+      padding: 4px;
+      margin-bottom: 28px;
+    }
+    .tab {
+      flex: 1;
+      padding: 11px;
+      text-align: center;
+      color: rgba(255,255,255,0.45);
+      cursor: pointer;
+      border-radius: 11px;
+      font-size: 14px;
+      font-weight: 600;
+      transition: all 0.25s;
+      user-select: none;
+    }
+    .tab.active {
+      background: #e63946;
+      color: #fff;
+      box-shadow: 0 4px 18px rgba(230,57,70,0.45);
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: block;
+      color: rgba(255,255,255,0.6);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 7px;
+    }
+    .field input {
+      width: 100%;
+      padding: 13px 16px;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      color: #fff;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .field input:focus {
+      border-color: #e63946;
+      background: rgba(255,255,255,0.11);
+    }
+    .field input::placeholder { color: rgba(255,255,255,0.25); }
+
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    .btn {
+      width: 100%;
+      padding: 15px;
+      background: linear-gradient(135deg, #e63946, #c1121f);
+      border: none;
+      border-radius: 13px;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 6px;
+      box-shadow: 0 6px 22px rgba(230,57,70,0.4);
+      letter-spacing: 0.5px;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(230,57,70,0.5); }
+    .btn:active { transform: translateY(0); }
+
+    .msg {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      text-align: center;
+      display: none;
+    }
+    .msg.error  { background: rgba(230,57,70,0.15); color: #ff7080; border: 1px solid rgba(230,57,70,0.3); display: block; }
+    .msg.success{ background: rgba(45,159,92,0.15); color: #4ade80; border: 1px solid rgba(45,159,92,0.3);  display: block; }
+
+    .hint {
+      text-align: center;
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(255,255,255,0.07);
+      color: rgba(255,255,255,0.3);
+      font-size: 12px;
+      line-height: 1.7;
+    }
+    .hint b { color: #e63946; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="card">
+
+    <div class="logo">
+      <span class="icon">🚑</span>
+      <h1>MediAlert</h1>
+      <p>Système d'urgences médicales</p>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('login')">Se connecter</div>
+      <div class="tab"        onclick="switchTab('register')">S'inscrire</div>
+    </div>
+
+    <!-- Connexion -->
+    <div class="panel active" id="panel-login">
+      <div class="field">
+        <label>Email</label>
+        <input type="text" id="l-email" placeholder="votre@email.com" autocomplete="email">
+      </div>
+      <div class="field">
+        <label>Mot de passe</label>
+        <input type="password" id="l-pass" placeholder="••••••••" autocomplete="current-password">
+      </div>
+      <button class="btn" onclick="login()">Se connecter</button>
+      <div class="msg" id="l-msg"></div>
+    </div>
+
+    <!-- Inscription -->
+    <div class="panel" id="panel-register">
+      <div class="row">
+        <div class="field">
+          <label>Nom</label>
+          <input type="text" id="r-nom" placeholder="Dupont">
+        </div>
+        <div class="field">
+          <label>Prénom</label>
+          <input type="text" id="r-prenom" placeholder="Jean">
+        </div>
+      </div>
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="r-email" placeholder="votre@email.com">
+      </div>
+      <div class="field">
+        <label>Mot de passe</label>
+        <input type="password" id="r-pass" placeholder="Choisissez un mot de passe">
+      </div>
+      <button class="btn" onclick="register()">Créer mon compte</button>
+      <div class="msg" id="r-msg"></div>
+    </div>
+
+    <div class="hint">
+      Équipe de secours ? Connectez-vous avec<br>
+      email : <b>secours</b> &nbsp;|&nbsp; mot de passe : <b>1234</b>
+    </div>
+
+  </div>
+
+  <script>
+    function switchTab(tab) {
+      document.querySelectorAll('.tab').forEach((t, i) =>
+        t.classList.toggle('active', (tab === 'login') === (i === 0))
+      );
+      document.getElementById('panel-login').classList.toggle('active', tab === 'login');
+      document.getElementById('panel-register').classList.toggle('active', tab === 'register');
+    }
+
+    function msg(id, text, type) {
+      const el = document.getElementById(id);
+      el.textContent = text;
+      el.className = 'msg ' + type;
+    }
+
+    async function login() {
+      const email    = document.getElementById('l-email').value.trim();
+      const password = document.getElementById('l-pass').value;
+      if (!email || !password) return msg('l-msg', 'Remplissez tous les champs', 'error');
+
+      const res  = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        localStorage.setItem('user', JSON.stringify(data.user));
+        window.location.href = data.user.role === 'secours' ? '/secours' : '/client';
+      } else {
+        msg('l-msg', data.error || 'Erreur de connexion', 'error');
+      }
+    }
+
+    async function register() {
+      const nom      = document.getElementById('r-nom').value.trim();
+      const prenom   = document.getElementById('r-prenom').value.trim();
+      const email    = document.getElementById('r-email').value.trim();
+      const password = document.getElementById('r-pass').value;
+      if (!nom || !prenom || !email || !password)
+        return msg('r-msg', 'Remplissez tous les champs', 'error');
+
+      const res  = await fetch('/api/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nom, prenom, email, password })
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        localStorage.setItem('user', JSON.stringify(data.user));
+        msg('r-msg', 'Compte créé ! Redirection...', 'success');
+        setTimeout(() => window.location.href = '/client', 1200);
+      } else {
+        msg('r-msg', data.error || 'Erreur inscription', 'error');
+      }
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      document.getElementById('panel-login').classList.contains('active') ? login() : register();
+    });
+  </script>
+</body>
+</html>

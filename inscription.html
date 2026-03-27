@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inscription - Urgences</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f7f7f7; margin: 0; padding: 0; }
+    .container { max-width: 400px; margin: 40px auto; background: #fff; border-radius: 8px; box-shadow: 0 2px 8px #0001; padding: 24px; }
+    h2 { text-align: center; }
+    form { display: flex; flex-direction: column; gap: 12px; }
+    input, button { padding: 10px; border-radius: 5px; border: 1px solid #ccc; font-size: 16px; }
+    button { background: #007bff; color: #fff; border: none; cursor: pointer; }
+    button:disabled { background: #aaa; }
+    .success { color: green; text-align: center; }
+    .error { color: red; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Inscription</h2>
+    <form id="register-form">
+      <input type="text" name="nom" placeholder="Nom" required>
+      <input type="text" name="prenom" placeholder="Prénom" required>
+      <input type="email" name="email" placeholder="Email" required>
+      <input type="password" name="password" placeholder="Mot de passe" required>
+      <button type="submit">S'inscrire</button>
+    </form>
+    <div id="result"></div>
+  </div>
+  <script>
+    document.getElementById('register-form').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      // Simule l'inscription côté client
+      document.getElementById('result').innerHTML = '<span class="success">Inscription réussie ! Redirection...</span>';
+      setTimeout(() => {
+        window.location.href = '/client';
+      }, 1200);
+    });
+  </script>
+</body>
+</html>

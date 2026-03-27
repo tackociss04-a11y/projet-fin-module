@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediAlert — Centre de Secours</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #07070f;
+      color: #fff;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #c1121f, #e63946);
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 24px rgba(230,57,70,0.45);
+    }
+    header .brand { font-size: 20px; font-weight: 800; letter-spacing: 0.5px; }
+    header .agent { font-size: 12px; opacity: 0.8; margin-top: 2px; }
+    header button {
+      background: rgba(255,255,255,0.18);
+      border: none;
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    header button:hover { background: rgba(255,255,255,0.28); }
+
+    /* ── Stats ── */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding: 18px 14px;
+    }
+    .stat {
+      background: #12121e;
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+    }
+    .stat .num { font-size: 34px; font-weight: 800; line-height: 1; }
+    .stat .lbl { font-size: 11px; color: rgba(255,255,255,0.45); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .red    { color: #e63946; }
+    .orange { color: #f77f00; }
+    .green  { color: #2d9f5c; }
+
+    /* ── Section title ── */
+    .sec-title {
+      padding: 2px 14px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      color: rgba(255,255,255,0.35);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    /* ── Urgence cards ── */
+    .list { padding: 0 14px 30px; }
+
+    .ucard {
+      background: #12121e;
+      border: 1px solid rgba(255,255,255,0.07);
+      border-left: 4px solid #e63946;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+      transition: opacity 0.3s;
+    }
+    .ucard.pris_en_charge {
+      border-left-color: #2d9f5c;
+      opacity: 0.55;
+    }
+    .ucard.new-in {
+      animation: slidein 0.35s ease;
+    }
+    @keyframes slidein {
+      from { transform: translateX(-18px); opacity: 0; }
+      to   { transform: translateX(0);     opacity: 1; }
+    }
+
+    .ucard-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 10px;
+    }
+    .ucard-left { display: flex; align-items: center; gap: 12px; }
+    .ucard-em   { font-size: 32px; line-height: 1; }
+    .ucard-type { font-size: 15px; font-weight: 700; }
+    .ucard-user { font-size: 12px; color: rgba(255,255,255,0.45); margin-top: 3px; }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+    }
+    .badge.en_attente    { background: rgba(230,57,70,0.18); color: #e63946; border: 1px solid rgba(230,57,70,0.3); }
+    .badge.pris_en_charge{ background: rgba(45,159,92,0.18); color: #2d9f5c; border: 1px solid rgba(45,159,92,0.3); }
+
+    .ucard-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .ucard-lieu { font-size: 13px; color: rgba(255,255,255,0.7); }
+    .ucard-time { font-size: 11px; color: rgba(255,255,255,0.3); }
+
+    .btn-prendre {
+      width: 100%;
+      margin-top: 12px;
+      padding: 11px;
+      background: rgba(45,159,92,0.12);
+      border: 1px solid rgba(45,159,92,0.3);
+      border-radius: 11px;
+      color: #2d9f5c;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-prendre:hover { background: rgba(45,159,92,0.25); }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-14px);
+      background: #e63946;
+      color: #fff;
+      padding: 13px 22px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 14px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s;
+      z-index: 999;
+      box-shadow: 0 8px 32px rgba(230,57,70,0.55);
+      max-width: 90vw;
+      text-align: center;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .empty {
+      text-align: center;
+      padding: 48px 20px;
+      color: rgba(255,255,255,0.25);
+      font-size: 15px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <div class="brand">🏥 Centre de Secours</div>
+      <div class="agent" id="agent"></div>
+    </div>
+    <button onclick="logout()">Déconnexion</button>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><div class="num red"    id="s-total">0</div><div class="lbl">Total</div></div>
+    <div class="stat"><div class="num orange" id="s-att">0</div>  <div class="lbl">En attente</div></div>
+    <div class="stat"><div class="num green"  id="s-pris">0</div> <div class="lbl">Pris en charge</div></div>
+  </div>
+
+  <div class="sec-title">Alertes en cours</div>
+  <div class="list" id="list"><div class="empty">Chargement...</div></div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ── Auth ──────────────────────────────────────────────────────────────────
+    const user = JSON.parse(localStorage.getItem('user') || 'null');
+    if (!user || user.role !== 'secours') window.location.href = '/';
+    document.getElementById('agent').textContent = `Agent : ${user.prenom} ${user.nom}`;
+
+    const socket = io();
+
+    // ── Emojis par type ───────────────────────────────────────────────────────
+    const EM = {
+      'Arrêt cardiaque':       '❤️',
+      'Détresse respiratoire': '🫁',
+      'Perte de connaissance': '😵',
+      'Traumatisme / Chute':   '🤕',
+      'AVC':                   '🧠',
+      'Brûlure grave':         '🔥',
+      'Intoxication':          '☠️',
+      'Urgence bébé':          '👶',
+      'Autre urgence':         '🆘',
+    };
+
+    function ago(d) {
+      const diff = Date.now() - new Date(d).getTime();
+      const m = Math.floor(diff / 60000);
+      if (m < 1)  return "À l'instant";
+      if (m < 60) return `il y a ${m} min`;
+      return new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    // ── Rendu ─────────────────────────────────────────────────────────────────
+    function render(data) {
+      document.getElementById('s-total').textContent = data.length;
+      document.getElementById('s-att').textContent   = data.filter(u => u.status === 'en_attente').length;
+      document.getElementById('s-pris').textContent  = data.filter(u => u.status === 'pris_en_charge').length;
+
+      const list = document.getElementById('list');
+      if (!data.length) {
+        list.innerHTML = '<div class="empty">✅ Aucune urgence en cours</div>';
+        return;
+      }
+
+      list.innerHTML = data.map(u => `
+        <div class="ucard ${u.status}" id="card-${u.id}">
+          <div class="ucard-top">
+            <div class="ucard-left">
+              <span class="ucard-em">${EM[u.type] || '🆘'}</span>
+              <div>
+                <div class="ucard-type">${u.type}</div>
+                <div class="ucard-user">👤 ${u.user_prenom} ${u.user_nom}</div>
+              </div>
+            </div>
+            <span class="badge ${u.status}">
+              ${u.status === 'en_attente' ? 'En attente' : 'Pris en charge'}
+            </span>
+          </div>
+          <div class="ucard-bottom">
+            <span class="ucard-lieu">📍 ${u.lieu}</span>
+            <span class="ucard-time">${ago(u.created_at)}</span>
+          </div>
+          ${u.status === 'en_attente' ? `
+            <button class="btn-prendre" onclick="prendre(${u.id})">🚑 Prendre en charge</button>
+          ` : ''}
+        </div>
+      `).join('');
+    }
+
+    function charger() {
+      fetch('/api/urgences').then(r => r.json()).then(render);
+    }
+
+    function prendre(id) {
+      fetch(`/api/urgence/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'pris_en_charge' })
+      }).then(charger);
+    }
+
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 4500);
+    }
+
+    // ── Socket.io ─────────────────────────────────────────────────────────────
+    socket.on('nouvelle_urgence', u => {
+      toast(`🚨 ${EM[u.type] || ''} ${u.type} — ${u.user_prenom} ${u.user_nom}`);
+      charger();
+    });
+    socket.on('urgence_mise_a_jour', charger);
+
+    // ── Init ──────────────────────────────────────────────────────────────────
+    charger();
+    setInterval(charger, 15000);
+
+    function logout() {
+      localStorage.removeItem('user');
+      window.location.href = '/';
+    }
+  </script>
+</body>
+</html>
