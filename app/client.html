@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediAlert — Urgence</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #07070f;
+      color: #fff;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #e63946, #c1121f);
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 24px rgba(230,57,70,0.45);
+    }
+    header .brand { font-size: 20px; font-weight: 800; letter-spacing: 0.5px; }
+    header .user  { font-size: 12px; opacity: 0.8; margin-top: 2px; }
+    header button {
+      background: rgba(255,255,255,0.18);
+      border: none;
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    header button:hover { background: rgba(255,255,255,0.28); }
+
+    /* ── Subtitle ── */
+    .subtitle {
+      text-align: center;
+      padding: 22px 16px 14px;
+    }
+    .subtitle h2 { font-size: 17px; font-weight: 600; color: rgba(255,255,255,0.9); }
+    .subtitle p  { font-size: 12px; color: rgba(255,255,255,0.38); margin-top: 4px; }
+
+    /* ── Grid ── */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      padding: 0 14px 28px;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: #12121e;
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 18px;
+      padding: 20px 10px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s, background 0.18s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .card:active { transform: scale(0.95); }
+    .card:hover  {
+      transform: scale(1.05);
+      background: #1a1a2e;
+      border-color: var(--c);
+      box-shadow: 0 0 28px var(--glow);
+    }
+    .card .em   { font-size: 48px; display: block; margin-bottom: 9px; }
+    .card .lbl  { font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.78); line-height: 1.35; }
+
+    /* ── Modal overlay ── */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.88);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s;
+    }
+    .overlay.show { opacity: 1; pointer-events: all; }
+
+    .modal {
+      background: #12121e;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 24px;
+      padding: 28px 22px 20px;
+      width: 100%;
+      max-width: 440px;
+      transform: translateY(36px);
+      transition: transform 0.28s;
+    }
+    .overlay.show .modal { transform: translateY(0); }
+
+    .modal-head {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+    .modal-head .big { font-size: 60px; display: block; margin-bottom: 8px; }
+    .modal-head h3   { font-size: 20px; font-weight: 700; }
+
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block;
+      color: rgba(255,255,255,0.55);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 7px;
+    }
+    .field input {
+      width: 100%;
+      padding: 13px 16px;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      color: #fff;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .field input:focus  { border-color: #e63946; }
+    .field input.shake  { animation: shake 0.3s; border-color: #e63946; }
+    .field input::placeholder { color: rgba(255,255,255,0.25); }
+
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      25%      { transform: translateX(-6px); }
+      75%      { transform: translateX(6px); }
+    }
+
+    .btn-geo {
+      width: 100%;
+      padding: 11px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 11px;
+      color: rgba(255,255,255,0.65);
+      font-size: 13px;
+      cursor: pointer;
+      margin-bottom: 12px;
+      transition: background 0.2s;
+    }
+    .btn-geo:hover { background: rgba(255,255,255,0.1); }
+
+    .btn-send {
+      width: 100%;
+      padding: 17px;
+      background: linear-gradient(135deg, #e63946, #c1121f);
+      border: none;
+      border-radius: 14px;
+      color: #fff;
+      font-size: 17px;
+      font-weight: 800;
+      cursor: pointer;
+      letter-spacing: 0.8px;
+      box-shadow: 0 6px 26px rgba(230,57,70,0.5);
+      margin-bottom: 10px;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .btn-send:hover    { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(230,57,70,0.6); }
+    .btn-send:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    .btn-cancel {
+      width: 100%;
+      padding: 10px;
+      background: transparent;
+      border: none;
+      color: rgba(255,255,255,0.35);
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    /* ── Success screen ── */
+    .success {
+      position: fixed;
+      inset: 0;
+      background: #07070f;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 40px;
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s;
+    }
+    .success.show { opacity: 1; pointer-events: all; }
+
+    .pulse {
+      width: 130px;
+      height: 130px;
+      border-radius: 50%;
+      background: rgba(230,57,70,0.1);
+      border: 2px solid rgba(230,57,70,0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 54px;
+      margin-bottom: 30px;
+      animation: heartbeat 1.4s infinite;
+    }
+    @keyframes heartbeat {
+      0%,100% { box-shadow: 0 0 0 0 rgba(230,57,70,0.5); }
+      50%      { box-shadow: 0 0 0 22px rgba(230,57,70,0); }
+    }
+
+    .success h2 { font-size: 27px; font-weight: 800; margin-bottom: 12px; }
+    .success p  { color: rgba(255,255,255,0.5); font-size: 15px; line-height: 1.7; margin-bottom: 32px; }
+    .btn-new {
+      padding: 14px 36px;
+      background: linear-gradient(135deg, #e63946, #c1121f);
+      border: none;
+      border-radius: 12px;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 22px rgba(230,57,70,0.4);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <div class="brand">🚑 MediAlert</div>
+      <div class="user" id="welcome"></div>
+    </div>
+    <button onclick="logout()">Déconnexion</button>
+  </header>
+
+  <div class="subtitle">
+    <h2>Quelle urgence ?</h2>
+    <p>Appuyez sur le type d'urgence médicale</p>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <!-- Modal localisation -->
+  <div class="overlay" id="overlay">
+    <div class="modal">
+      <div class="modal-head">
+        <span class="big" id="m-emoji">❤️</span>
+        <h3 id="m-type">Arrêt cardiaque</h3>
+      </div>
+      <div class="field">
+        <label>📍 Votre localisation</label>
+        <input type="text" id="lieu" placeholder="Bâtiment, salle, adresse...">
+      </div>
+      <button class="btn-geo" id="geo-btn" onclick="geolocate()">📡 Détecter ma position GPS</button>
+      <button class="btn-send" id="send-btn" onclick="envoyer()">🚨 ALERTER LES SECOURS</button>
+      <button class="btn-cancel" onclick="closeModal()">Annuler</button>
+    </div>
+  </div>
+
+  <!-- Écran de confirmation -->
+  <div class="success" id="success">
+    <div class="pulse">🚑</div>
+    <h2>Secours alertés !</h2>
+    <p>Votre alerte a bien été transmise.<br>Restez en ligne, gardez votre calme.<br><strong>Les secours arrivent.</strong></p>
+    <button class="btn-new" onclick="reset()">Nouvelle alerte</button>
+  </div>
+
+  <script>
+    // ── Auth ──────────────────────────────────────────────────────────────────
+    const user = JSON.parse(localStorage.getItem('user') || 'null');
+    if (!user || user.role === 'secours') window.location.href = '/';
+    document.getElementById('welcome').textContent = `Bonjour, ${user.prenom} ${user.nom}`;
+
+    // ── Types d'urgence ───────────────────────────────────────────────────────
+    const TYPES = [
+      { type: 'Arrêt cardiaque',       em: '❤️',  c: '#e63946', glow: 'rgba(230,57,70,0.4)'  },
+      { type: 'Détresse respiratoire', em: '🫁',  c: '#457b9d', glow: 'rgba(69,123,157,0.4)' },
+      { type: 'Perte de connaissance', em: '😵',  c: '#9c27b0', glow: 'rgba(156,39,176,0.4)' },
+      { type: 'Traumatisme / Chute',   em: '🤕',  c: '#f77f00', glow: 'rgba(247,127,0,0.4)'  },
+      { type: 'AVC',                   em: '🧠',  c: '#e91e63', glow: 'rgba(233,30,99,0.4)'  },
+      { type: 'Brûlure grave',         em: '🔥',  c: '#ff5722', glow: 'rgba(255,87,34,0.4)'  },
+      { type: 'Intoxication',          em: '☠️',  c: '#4caf50', glow: 'rgba(76,175,80,0.4)'  },
+      { type: 'Urgence bébé',          em: '👶',  c: '#ec407a', glow: 'rgba(236,64,122,0.4)' },
+      { type: 'Autre urgence',         em: '🆘',  c: '#607d8b', glow: 'rgba(96,125,139,0.4)' },
+    ];
+
+    // ── Construire la grille ──────────────────────────────────────────────────
+    const grid = document.getElementById('grid');
+    TYPES.forEach(t => {
+      const div = document.createElement('div');
+      div.className = 'card';
+      div.style.setProperty('--c',    t.c);
+      div.style.setProperty('--glow', t.glow);
+      div.innerHTML = `<span class="em">${t.em}</span><span class="lbl">${t.type}</span>`;
+      div.onclick = () => openModal(t);
+      grid.appendChild(div);
+    });
+
+    // ── Modal ─────────────────────────────────────────────────────────────────
+    let selected = null;
+
+    function openModal(t) {
+      selected = t;
+      document.getElementById('m-emoji').textContent = t.em;
+      document.getElementById('m-type').textContent  = t.type;
+      document.getElementById('lieu').value = '';
+      document.getElementById('lieu').style.borderColor = '';
+      document.getElementById('send-btn').disabled = false;
+      document.getElementById('send-btn').textContent = '🚨 ALERTER LES SECOURS';
+      document.getElementById('geo-btn').textContent = '📡 Détecter ma position GPS';
+      document.getElementById('overlay').classList.add('show');
+      setTimeout(() => document.getElementById('lieu').focus(), 300);
+    }
+
+    function closeModal() {
+      document.getElementById('overlay').classList.remove('show');
+    }
+
+    document.getElementById('overlay').addEventListener('click', e => {
+      if (e.target === document.getElementById('overlay')) closeModal();
+    });
+
+    // ── GPS ───────────────────────────────────────────────────────────────────
+    function geolocate() {
+      const btn = document.getElementById('geo-btn');
+      btn.textContent = '⏳ Localisation en cours...';
+      if (!navigator.geolocation) {
+        btn.textContent = '❌ GPS non disponible';
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          document.getElementById('lieu').value =
+            `GPS: ${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
+          btn.textContent = '✅ Position détectée';
+        },
+        () => { btn.textContent = '❌ Impossible de localiser'; }
+      );
+    }
+
+    // ── Envoyer alerte ────────────────────────────────────────────────────────
+    async function envoyer() {
+      const lieu = document.getElementById('lieu').value.trim();
+      if (!lieu) {
+        document.getElementById('lieu').classList.add('shake');
+        setTimeout(() => document.getElementById('lieu').classList.remove('shake'), 350);
+        return;
+      }
+
+      const btn = document.getElementById('send-btn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Envoi en cours...';
+
+      try {
+        const res = await fetch('/api/urgence', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            user_id:     user.id,
+            user_nom:    user.nom,
+            user_prenom: user.prenom,
+            type:        selected.type,
+            lieu
+          })
+        });
+        if (!res.ok) throw new Error();
+        closeModal();
+        document.getElementById('success').classList.add('show');
+      } catch {
+        btn.disabled = false;
+        btn.textContent = '❌ Erreur — Réessayer';
+      }
+    }
+
+    function reset() {
+      document.getElementById('success').classList.remove('show');
+    }
+
+    function logout() {
+      localStorage.removeItem('user');
+      window.location.href = '/';
+    }
+  </script>
+</body>
+</html>
