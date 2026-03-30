@@ -13,31 +13,29 @@ app.use(express.static(__dirname));
 
 // ─── Connexion MySQL ───────────────────────────────────────────────────────────
 // En local: host=localhost  |  Sur OpenShift: host=vm3-db-service
-const db = mysql.createConnection({
-  host:     process.env.DB_HOST || 'localhost',
-  port:     3306,
-  user:     process.env.DB_USER || 'webuser',
-  password: process.env.DB_PASS || 'webpass123',
-  database: process.env.DB_NAME || 'appdb'
+const db = mysql.createPool({
+  host:               process.env.DB_HOST || 'localhost',
+  port:               3306,
+  user:               process.env.DB_USER || 'webuser',
+  password:           process.env.DB_PASS || 'webpass123',
+  database:           process.env.DB_NAME || 'appdb',
+  waitForConnections: true,
+  connectionLimit:    10,
+  queueLimit:         0
 });
 
-db.connect(err => {
-  if (err) {
-    console.error('❌ Erreur MySQL:', err.message);
-    console.log('👉 Lancez: mysql -u root -p < setup.sql');
-    return;
-  }
-  console.log('✅ Connecté à MySQL!');
-
-  db.query(`CREATE TABLE IF NOT EXISTS users (
-    id         INT AUTO_INCREMENT PRIMARY KEY,
-    nom        VARCHAR(100) NOT NULL,
-    prenom     VARCHAR(100) NOT NULL,
-    email      VARCHAR(100) UNIQUE NOT NULL,
-    password   VARCHAR(255) NOT NULL,
-    role       ENUM('client','secours') DEFAULT 'client',
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-  )`);
+// Initialisation des tables au démarrage
+db.query(`CREATE TABLE IF NOT EXISTS users (
+  id         INT AUTO_INCREMENT PRIMARY KEY,
+  nom        VARCHAR(100) NOT NULL,
+  prenom     VARCHAR(100) NOT NULL,
+  email      VARCHAR(100) UNIQUE NOT NULL,
+  password   VARCHAR(255) NOT NULL,
+  role       ENUM('client','secours') DEFAULT 'client',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+)`, err => {
+  if (err) { console.error('❌ Erreur MySQL:', err.message); return; }
+  console.log('✅ Connecté à MySQL (pool)!');
 
   db.query(`CREATE TABLE IF NOT EXISTS urgences (
     id          INT AUTO_INCREMENT PRIMARY KEY,
